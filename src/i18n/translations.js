@@ -211,8 +211,8 @@ const translations = {
     leaderboardTitle: 'Global Leaderboard',
     leaderboardSubtitle:
       'Real-time rankings of all players who completed quizzes on Nibras',
-    globalBoardTab: 'Global Players',
-    myDeviceTab: 'My Device',
+    globalBoardTab: 'All Players',
+    topThreeTab: 'Top 3',
     refreshBoardBtn: 'Refresh',
     loadingBoardMsg: 'Loading leaderboard scores...',
     boardErrorMsg: 'Could not load global scores right now.',
@@ -456,7 +456,7 @@ const translations = {
     leaderboardSubtitle:
       'ترتيب حقيقي ومباشر لكل اللاعبين اللي أنهوا اختباراتهم على المنصة',
     globalBoardTab: 'كل اللاعبين',
-    myDeviceTab: 'محاولاتي على جهازي',
+    topThreeTab: 'أول ثلاثة',
     refreshBoardBtn: 'تحديث',
     loadingBoardMsg: 'جاري تحميل قائمة المتصدرين...',
     boardErrorMsg: 'تعذر تحميل المتصدرين حالياً، تأكد من الاتصال بالإنترنت.',

@@ -62,9 +62,6 @@ const Navbar = () => {
               }`}
             >
               <span>{t.leaderboard}</span>
-              {history.length > 0 && (
-                <span className="count-chip">{history.length}</span>
-              )}
             </button>
 
             <button
