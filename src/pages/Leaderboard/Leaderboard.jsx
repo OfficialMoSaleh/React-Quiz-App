@@ -353,10 +353,6 @@ const Leaderboard = () => {
                   const localizedCat = run.categoryId
                     ? getCategoryLabel(run.categoryId, lang)
                     : run.category;
-                  const localizedDiff =
-                    run.difficulty === 'any' || run.difficulty === 'random'
-                      ? t.difficulties.mixed
-                      : t.difficulties[run.difficulty] || run.difficulty;
 
                   const isTopThree = idx < 3 && sortBy === 'top';
                   const isMe =
@@ -431,8 +427,6 @@ const Leaderboard = () => {
                           }}
                         >
                           <span>{localizedCat}</span>
-                          <span>•</span>
-                          <span>{localizedDiff}</span>
                           <span>•</span>
                           <span>{formattedDate}</span>
                         </div>

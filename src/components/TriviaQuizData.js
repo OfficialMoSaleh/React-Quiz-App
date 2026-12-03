@@ -1,5 +1,7 @@
 import translations from '../i18n/translations';
 
+export const QUESTION_TIMER_SECONDS = 25;
+
 const ALL_CATEGORY_IDS = [
   'random',
   '9',
@@ -28,7 +30,6 @@ const ALL_CATEGORY_IDS = [
   '13',
 ];
 
-// Domains available in the curated Arabic trivia bank (172 questions)
 const ARABIC_CATEGORY_IDS = [
   'random',
   '9',
@@ -43,12 +44,6 @@ const ARABIC_CATEGORY_IDS = [
 
 const quizData = {
   presets: [5, 10, 15, 20],
-  difficulties: [
-    { value: 'random', timer: 25 },
-    { value: 'easy', timer: 30 },
-    { value: 'medium', timer: 25 },
-    { value: 'hard', timer: 20 },
-  ],
   types: [{ value: 'random' }, { value: 'multiple' }, { value: 'boolean' }],
 };
 

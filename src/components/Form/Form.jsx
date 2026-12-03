@@ -16,14 +16,6 @@ const Form = ({
   onFullRandomStart,
 }) => {
   const categories = useMemo(() => getCategoriesForLang(lang), [lang]);
-  const difficultyOptions = useMemo(
-    () =>
-      quizData.difficulties.map((diff) => ({
-        value: diff.value,
-        label: `${t.difficulties[diff.value]} (${diff.timer} ${t.secPerQuestion})`,
-      })),
-    [t]
-  );
   const typeOptions = useMemo(
     () =>
       quizData.types.map((tp) => ({
@@ -83,10 +75,6 @@ const Form = ({
       nextErrors.category = t.valCategoryRequired;
     }
 
-    if (!formData.difficulty) {
-      nextErrors.difficulty = t.valDifficultyRequired;
-    }
-
     if (!formData.type) {
       nextErrors.type = t.valTypeRequired;
     }
@@ -140,7 +128,6 @@ const Form = ({
     onValidatedSubmit({
       amount: resolvedAmount,
       category: formData.category,
-      difficulty: formData.difficulty,
       type: formData.type,
     });
   };
@@ -164,7 +151,6 @@ const Form = ({
     setFormData({
       amount: 'random',
       category: 'random',
-      difficulty: 'random',
       type: 'random',
     });
     const randomCount = Math.floor(Math.random() * 8) + 8;
@@ -285,25 +271,6 @@ const Form = ({
         </div>
 
         <div className="field-group">
-          <label htmlFor="difficulty" className="field-label">
-            {t.difficultyLabel}
-            <span className="required-star">*</span>
-          </label>
-          <CustomSelect
-            id="difficulty"
-            name="difficulty"
-            value={formData.difficulty}
-            options={difficultyOptions}
-            placeholder={t.selectDifficultyPlaceholder}
-            hasError={Boolean(errors.difficulty)}
-            onChange={handleFieldChange}
-          />
-          {errors.difficulty && (
-            <span className="field-error-msg">{errors.difficulty}</span>
-          )}
-        </div>
-
-        <div className="field-group" style={{ gridColumn: '1 / -1' }}>
           <label htmlFor="type" className="field-label">
             {t.questionTypeLabel}
             <span className="required-star">*</span>

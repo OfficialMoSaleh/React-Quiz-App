@@ -29,7 +29,6 @@ const QuestionBox = ({ questionData }) => {
     options,
     category,
     categoryId,
-    difficulty,
     type,
     correctAnswer,
   } = questionData;
@@ -171,17 +170,10 @@ const QuestionBox = ({ questionData }) => {
     : timeLeft <= 10
     ? 'warning'
     : '';
-  const diffClass =
-    difficulty === 'easy'
-      ? 'badge-easy'
-      : difficulty === 'hard'
-      ? 'badge-hard'
-      : 'badge-medium';
 
   const displayCategory = categoryId
     ? getCategoryLabel(categoryId, lang)
     : category;
-  const displayDifficulty = t.difficulties[difficulty] || difficulty;
 
   const getOptionStateClass = (opt) => {
     if (eliminatedOptions.includes(opt)) return 'eliminated';
@@ -220,9 +212,6 @@ const QuestionBox = ({ questionData }) => {
                 {t.questionCounter(currentIndex + 1, len)}
               </span>
               <span className="badge-tag">{displayCategory}</span>
-              <span className={`badge-tag ${diffClass}`}>
-                {displayDifficulty}
-              </span>
               {currentStreak >= 2 && (
                 <motion.span
                   initial={{ scale: 0.85, opacity: 0 }}

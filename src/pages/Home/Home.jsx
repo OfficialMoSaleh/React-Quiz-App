@@ -27,7 +27,6 @@ const Home = () => {
   const [formData, setFormData] = useState({
     amount: '',
     category: '',
-    difficulty: '',
     type: '',
   });
   const [challengeNameErr, setChallengeNameErr] = useState('');

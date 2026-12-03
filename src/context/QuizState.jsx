@@ -24,7 +24,10 @@ import {
 import { insertGlobalScore } from '../utils/leaderboardApi';
 import fallbackQuestions from '../data/fallbackQuestions';
 import arabicQuestions from '../data/arabicQuestions';
-import quizData, { getCategoryLabel } from '../components/TriviaQuizData';
+import {
+  QUESTION_TIMER_SECONDS,
+  getCategoryLabel,
+} from '../components/TriviaQuizData';
 import translations from '../i18n/translations';
 
 const INITIAL_SCORE = {
@@ -33,7 +36,7 @@ const INITIAL_SCORE = {
   skippedAnswers: 0,
 };
 
-function filterLocalBank(bank, { category, difficulty, type }) {
+function filterLocalBank(bank, { category, type }) {
   let pool = [...bank];
   if (
     category &&
@@ -43,13 +46,65 @@ function filterLocalBank(bank, { category, difficulty, type }) {
   ) {
     pool = pool.filter((q) => String(q.categoryId) === String(category));
   }
-  if (difficulty && difficulty !== 'random' && difficulty !== 'any') {
-    pool = pool.filter((q) => q.difficulty === difficulty);
-  }
   if (type && type !== 'random' && type !== 'any') {
     pool = pool.filter((q) => q.type === type);
   }
   return pool;
+}
+
+/**
+ * Selects EXACTLY `desiredAmount` non-repeating questions whenever the overall bank
+ * has enough items: starts with strict (category + type) matches, then tops up from
+ * same-category (any type) or same-type (any category), then broader bank if needed
+ * so the player NEVER gets fewer questions than the exact number they requested.
+ */
+function buildExactQuestionSelection(bank, config, desiredAmount) {
+  const strictMatches = filterLocalBank(bank, config);
+  let selected = pickNonRepeatingQuestions(strictMatches, desiredAmount);
+
+  if (selected.length < desiredAmount) {
+    const pickedKeys = new Set(
+      selected.map((q) => q.fingerprint || getQuestionFingerprint(q.question))
+    );
+
+    // Stage 2: Same category (any type) OR same type (any category)
+    const relaxedPool = bank.filter((q) => {
+      const fp = getQuestionFingerprint(q.question);
+      if (pickedKeys.has(fp)) return false;
+      const sameCat =
+        config.category &&
+        config.category !== 'random' &&
+        String(q.categoryId) === String(config.category);
+      const sameType =
+        config.type && config.type !== 'random' && q.type === config.type;
+      return sameCat || sameType;
+    });
+
+    if (relaxedPool.length > 0) {
+      const extra = pickNonRepeatingQuestions(
+        relaxedPool,
+        desiredAmount - selected.length
+      );
+      extra.forEach((q) =>
+        pickedKeys.add(q.fingerprint || getQuestionFingerprint(q.question))
+      );
+      selected = [...selected, ...extra];
+    }
+
+    // Stage 3: Remaining items from full bank if user requested e.g. 40–50 questions
+    if (selected.length < desiredAmount) {
+      const restPool = bank.filter(
+        (q) => !pickedKeys.has(getQuestionFingerprint(q.question))
+      );
+      const restExtra = pickNonRepeatingQuestions(
+        restPool,
+        desiredAmount - selected.length
+      );
+      selected = [...selected, ...restExtra];
+    }
+  }
+
+  return selected;
 }
 
 async function ensureOpenTdbToken() {
@@ -100,7 +155,6 @@ const QuizState = ({ children }) => {
     []
   );
 
-  // Language & UI preferences
   const [lang, setLangState] = useState(
     initialChallenge?.lang || initialPrefs.lang || 'ar'
   );
@@ -113,17 +167,14 @@ const QuizState = ({ children }) => {
     initialPrefs.instantFeedback
   );
 
-  // Challenge state (incoming from URL or active during head-to-head session)
   const [incomingChallenge, setIncomingChallenge] = useState(initialChallenge);
   const [activeChallenge, setActiveChallenge] = useState(null);
 
   const t = useMemo(() => translations[lang] || translations.ar, [lang]);
 
-  // Quiz configuration & runtime state
   const [quizConfig, setQuizConfig] = useState({
     amount: '',
     category: '',
-    difficulty: '',
     type: '',
   });
   const [questions, setQuestions] = useState([]);
@@ -133,12 +184,11 @@ const QuizState = ({ children }) => {
   const [bestStreak, setBestStreak] = useState(0);
   const [lifelines, setLifelines] = useState({ fiftyFifty: 1, freezeTime: 1 });
   const [answerList, setAnswerList] = useState([]);
-  const [status, setStatus] = useState('idle'); // 'idle' | 'loading' | 'active' | 'finished'
+  const [status, setStatus] = useState('idle');
   const [error, setError] = useState(null);
   const [totalTimeTaken, setTotalTimeTaken] = useState(0);
-  const [cloudSaveStatus, setCloudSaveStatus] = useState('idle'); // 'idle' | 'saving' | 'saved' | 'error'
+  const [cloudSaveStatus, setCloudSaveStatus] = useState('idle');
 
-  // Local history & stats
   const [history, setHistory] = useState(() => loadHistory());
   const stats = useMemo(() => computeStats(history), [history]);
 
@@ -195,14 +245,11 @@ const QuizState = ({ children }) => {
     savePrefs({ instantFeedback: val });
   }, []);
 
-  const getTimerSeconds = useCallback((difficulty) => {
-    const normalized = difficulty === 'any' ? 'random' : difficulty;
-    const item = quizData.difficulties.find((d) => d.value === normalized);
-    return item ? item.timer : 25;
-  }, []);
-
   const clearChallengeQueryParam = useCallback(() => {
-    if (typeof window !== 'undefined' && window.location.search.includes('challenge=')) {
+    if (
+      typeof window !== 'undefined' &&
+      window.location.search.includes('challenge=')
+    ) {
       window.history.replaceState({}, '', window.location.pathname);
     }
   }, []);
@@ -255,7 +302,6 @@ const QuizState = ({ children }) => {
       {
         amount: incomingChallenge.rawQuestions.length,
         category: incomingChallenge.category,
-        difficulty: incomingChallenge.difficulty,
         type: 'random',
       },
       meta
@@ -284,7 +330,7 @@ const QuizState = ({ children }) => {
       challengerPct: pct,
       challengerTime: totalTimeTaken,
       category: quizConfig.category,
-      difficulty: quizConfig.difficulty,
+      difficulty: 'random',
       questions,
     });
   }, [
@@ -292,7 +338,6 @@ const QuizState = ({ children }) => {
     playerName,
     questions,
     quizConfig.category,
-    quizConfig.difficulty,
     score.rightAnswers,
     t.defaultPlayer,
     totalTimeTaken,
@@ -304,6 +349,7 @@ const QuizState = ({ children }) => {
         setError(t.valNameRequired);
         return false;
       }
+
       const cleanAmount = Math.min(
         50,
         Math.max(1, Number(config.amount) || 10)
@@ -311,7 +357,6 @@ const QuizState = ({ children }) => {
       const nextConfig = {
         amount: cleanAmount,
         category: config.category || 'random',
-        difficulty: config.difficulty || 'random',
         type: config.type || 'random',
       };
 
@@ -319,31 +364,26 @@ const QuizState = ({ children }) => {
       setActiveChallenge(null);
 
       if (lang === 'ar') {
-        const pool = filterLocalBank(arabicQuestions, nextConfig);
-        if (pool.length === 0) {
+        const chosen = buildExactQuestionSelection(
+          arabicQuestions,
+          nextConfig,
+          cleanAmount
+        );
+        if (chosen.length === 0) {
           setError(t.errNotEnough);
           setStatus('idle');
           return false;
         }
-        const nonRepeating = pickNonRepeatingQuestions(pool, cleanAmount);
-        launchQuestionSet(nonRepeating, nextConfig, null);
+        launchQuestionSet(chosen, nextConfig, null);
         return true;
       }
 
       setStatus('loading');
 
-      const localMatches = filterLocalBank(fallbackQuestions, nextConfig);
-
       const buildApiUrl = (token) => {
         const params = new URLSearchParams({ amount: String(cleanAmount) });
         if (nextConfig.category !== 'random' && nextConfig.category !== 'any') {
           params.set('category', nextConfig.category);
-        }
-        if (
-          nextConfig.difficulty !== 'random' &&
-          nextConfig.difficulty !== 'any'
-        ) {
-          params.set('difficulty', nextConfig.difficulty);
         }
         if (nextConfig.type !== 'random' && nextConfig.type !== 'any') {
           params.set('type', nextConfig.type);
@@ -366,27 +406,40 @@ const QuizState = ({ children }) => {
           data = await response.json();
         }
 
-        if (
-          data.response_code === 0 &&
-          Array.isArray(data.results) &&
-          data.results.length > 0
-        ) {
-          const seenSet = loadSeenSet();
-          const freshApi = data.results.filter(
-            (q) => !seenSet.has(getQuestionFingerprint(q.question))
+        const apiResults =
+          data.response_code === 0 && Array.isArray(data.results)
+            ? data.results
+            : [];
+
+        const seenSet = loadSeenSet();
+        const freshApi = apiResults.filter(
+          (q) => !seenSet.has(getQuestionFingerprint(q.question))
+        );
+
+        const localMatches = filterLocalBank(fallbackQuestions, nextConfig);
+        let chosen = pickNonRepeatingQuestions(
+          [...localMatches, ...freshApi],
+          cleanAmount
+        );
+
+        // Top up from broader English bank if API + strict local filter returned fewer than cleanAmount
+        if (chosen.length < cleanAmount) {
+          const pickedKeys = new Set(
+            chosen.map(
+              (q) => q.fingerprint || getQuestionFingerprint(q.question)
+            )
           );
-          // Put localMatches (which include rich curated explanations!) alongside freshApi
-          const combinedPool = [...localMatches, ...freshApi];
-          const chosen = pickNonRepeatingQuestions(
-            combinedPool.length > 0 ? combinedPool : data.results,
-            cleanAmount
+          const remainingBank = fallbackQuestions.filter(
+            (q) => !pickedKeys.has(getQuestionFingerprint(q.question))
           );
-          launchQuestionSet(chosen, nextConfig, null);
-          return true;
+          const extra = pickNonRepeatingQuestions(
+            remainingBank,
+            cleanAmount - chosen.length
+          );
+          chosen = [...chosen, ...extra];
         }
 
-        if (localMatches.length > 0) {
-          const chosen = pickNonRepeatingQuestions(localMatches, cleanAmount);
+        if (chosen.length > 0) {
           launchQuestionSet(chosen, nextConfig, null);
           return true;
         }
@@ -395,8 +448,12 @@ const QuizState = ({ children }) => {
         setStatus('idle');
         return false;
       } catch {
-        if (localMatches.length > 0) {
-          const chosen = pickNonRepeatingQuestions(localMatches, cleanAmount);
+        const chosen = buildExactQuestionSelection(
+          fallbackQuestions,
+          nextConfig,
+          cleanAmount
+        );
+        if (chosen.length > 0) {
           launchQuestionSet(chosen, nextConfig, null);
           return true;
         }
@@ -421,7 +478,6 @@ const QuizState = ({ children }) => {
         {
           amount: chosen.length,
           category: 'random',
-          difficulty: 'random',
           type: 'random',
         },
         null
@@ -435,7 +491,6 @@ const QuizState = ({ children }) => {
     startQuiz({
       amount: quizConfig.amount || 10,
       category: quizConfig.category || 'random',
-      difficulty: quizConfig.difficulty || 'random',
       type: quizConfig.type || 'random',
     });
   }, [quizConfig, startQuiz]);
@@ -466,7 +521,6 @@ const QuizState = ({ children }) => {
         options: currentQ.options,
         categoryId: currentQ.categoryId,
         category: currentQ.category,
-        difficulty: currentQ.difficulty,
         myAnswer: isSkipped ? null : selectedAnswer,
         rightAnswer: currentQ.correctAnswer,
         explanation: currentQ.explanation || '',
@@ -496,7 +550,7 @@ const QuizState = ({ children }) => {
             playerName: (playerName || '').trim(),
             categoryId: quizConfig.category,
             category: getCategoryLabel(quizConfig.category, lang),
-            difficulty: quizConfig.difficulty,
+            difficulty: 'random',
             lang,
             total,
             correct: nextScore.rightAnswers,
@@ -528,9 +582,7 @@ const QuizState = ({ children }) => {
       playerName,
       questions,
       quizConfig.category,
-      quizConfig.difficulty,
       score,
-      t.defaultPlayer,
       totalTimeTaken,
     ]
   );
@@ -555,7 +607,6 @@ const QuizState = ({ children }) => {
   return (
     <QuizContext.Provider
       value={{
-        // Localization & Preferences
         lang,
         toggleLang,
         t,
@@ -568,7 +619,6 @@ const QuizState = ({ children }) => {
         instantFeedback,
         setInstantFeedback,
 
-        // Quiz state & Gamification
         quizConfig,
         questions,
         len: questions.length,
@@ -584,16 +634,14 @@ const QuizState = ({ children }) => {
         setError,
         totalTimeTaken,
         cloudSaveStatus,
-        questionTimerSeconds: getTimerSeconds(quizConfig.difficulty),
+        questionTimerSeconds: QUESTION_TIMER_SECONDS,
 
-        // Challenge a Friend
         incomingChallenge,
         activeChallenge,
         acceptIncomingChallenge,
         dismissChallenge,
         getShareableChallengeLink,
 
-        // Actions
         startQuiz,
         startOfflineQuiz: startRandomQuiz,
         startRandomQuiz,
@@ -601,7 +649,6 @@ const QuizState = ({ children }) => {
         replaySameQuiz,
         resetToHome,
 
-        // History & Leaderboard
         history,
         stats,
         clearHistory: handleClearHistory,
