@@ -1,18 +1,29 @@
-# React-Quiz-App
- 
- - Quiz app is a web application built using the ReactJS framework 
- that allows users to take interactive quizzes on various topics.
+# نِبراس | Nibras — منصة المعرفة التفاعلية (AR / EN)
 
-## technologies
-- React 
-- bootstrap
-- react-router-dom
-- react-icons 
-- react-context 
-- chakra-ui
+منصة اختبارات معرفية تفاعلية ثنائية اللغة (**العربية / English**) مبنية باستخدام **React 18** و**Vite 6** بهوية بصرية مخصصة (**نِبراس | Nibras**).
 
-# Link
+An interactive bilingual (**Arabic RTL & English LTR**) knowledge assessment platform built with **React 18** and **Vite 6**.
+
+## أبرز المميزات | Key Highlights
+- **دعم كامل للعربية والإنجليزية (`RTL / LTR`)**: تبديل فوري للغة والاتجاه والخطوط (`Cairo` & `Plus Jakarta Sans`) مع بنك أسئلة عربي مدمج ومتكامل إلى جانب ربط OpenTDB بالإنجليزية.
+- **هوية بصرية وشعار SVG مخصص (`Nibras`)**: شعار هندسي خاص وأيقونة متصفح (`favicon.svg`) مع دعم المظهر الليلي والنهاري.
+- **نوافذ تأكيد احترافية (`ConfirmModal`)**: نوافذ حوار مصممة بعناية عند مغادرة الاختبار (مع إيقاف المؤقت تلقائياً وعرض ملخص التقدم الحالي) أو مسح السجل.
+- **حفظ ومشاركة بطاقة النتيجة (`PNG`)**: تصدير بطاقة النتيجة حاملةً شعار نِبراس بجودة عالية عبر التحميل الديناميكي لمكتبة `html2canvas`.
+- **لوحة الشرف ومراجعة الإجابات**: سجل محلي لأعلى النتائج مع الفرز ومراجعة تفصيلية للإجابات الصحيحة والخاطئة والمتخطاة.
+
+## التشغيل | Getting Started
+
+```bash
+npm install
+npm run dev
+```
+
+بناء نسخة الإنتاج | Production Build:
+
+```bash
+npm run build
+npm run preview
+```
+
+## Live Demo
 https://quiz-app-23.vercel.app/
-
-![preview img](/Prev_Img.png)
-

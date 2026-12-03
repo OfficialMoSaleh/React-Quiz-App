@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="nibras-bg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#261f1b"/>
+      <stop offset="100%" stop-color="#14110f"/>
+    </linearGradient>
+    <linearGradient id="nibras-flame" x1="16" y1="10" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e5b162"/>
+      <stop offset="52%" stop-color="#d96b43"/>
+      <stop offset="100%" stop-color="#6b9e78"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#nibras-bg)" stroke="#d96b43" stroke-width="2.2" stroke-opacity="0.55"/>
+  <path d="M32 11L44 27L32 53L20 27L32 11Z" fill="url(#nibras-flame)" fill-opacity="0.22"/>
+  <path d="M32 12L42.5 26.5L32 41L21.5 26.5L32 12Z" stroke="url(#nibras-flame)" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M22.5 37L32 49.5L41.5 37" stroke="#6b9e78" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="32" cy="26.5" r="4" fill="#e5b162"/>
+</svg>

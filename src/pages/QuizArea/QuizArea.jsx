@@ -1,40 +1,38 @@
-import { useContext } from 'react';
-import QuestionBox from '../../components/QuestionBox/QuestionBox'
-import quizContext from '../../context/quizContext';
+import React, { useContext } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import QuestionBox from '../../components/QuestionBox/QuestionBox';
 import Scoreboard from '../ScoreBoard/Scoreboard';
+import quizContext from '../../context/quizContext';
 
 const QuizArea = () => {
-    const context = useContext(quizContext)
-    const { questions, next, len, score } = context
+  const { questions, currentIndex, status } = useContext(quizContext);
 
-    const randomNumber = () => {
-        return Math.floor(Math.random() * 4);
-    }
-
-    const getOptions = (incorrectAns, correctAns) => {
-        let optionsArray = incorrectAns;
-        if (!optionsArray.includes(correctAns)) {
-            optionsArray.splice(randomNumber(), 0, correctAns);
-            return [optionsArray, correctAns];
-        } else {
-            return [optionsArray, correctAns];
-        }
-    }
-
-
+  if (status === 'finished') {
     return (
-        <>
-            {
-                (next <= len - 1)
-                    ?
-                    <div className="container p-4">
-                        < QuestionBox category={questions[next].category} options={getOptions(questions[next].incorrect_answers, questions[next].correct_answer)} question={questions[next].question} key={questions[next].question} />
-                    </div>
-                    :
-                    <Scoreboard total_que={len} wrong_que={score.wrongAnswers} correct_que={score.rightAnswers} />
-            }
-        </>
-    )
-}
+      <div className="page-shell">
+        <Scoreboard />
+      </div>
+    );
+  }
 
-export default QuizArea
+  const currentQuestion = questions[currentIndex];
+  if (!currentQuestion) return null;
+
+  return (
+    <div className="page-shell">
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={currentQuestion.id}
+          initial={{ opacity: 0, x: 28 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -28 }}
+          transition={{ duration: 0.24, ease: 'easeOut' }}
+        >
+          <QuestionBox questionData={currentQuestion} />
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+};
+
+export default QuizArea;
